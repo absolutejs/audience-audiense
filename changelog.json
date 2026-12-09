@@ -1,5 +1,16 @@
 {
 	"contract": 1,
 	"name": "@absolutejs/audience-audiense",
-	"releases": []
+	"releases": [
+		{
+			"changes": [
+				{
+					"kind": "changed",
+					"summary": "Depends on @absolutejs/audience 0.0.5, so an app installs one copy of each instead of a nested older one"
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.0.2"
+		}
+	]
 }
