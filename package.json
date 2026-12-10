@@ -2,10 +2,10 @@
 	"author": "Alex Kahn",
 	"description": "Audiense adapter for @absolutejs/audience — implements the AudienceSource contract against the Audiense Insights API (reports, demographics, affinities, influencers, audience overlap). The premium social-graph backfill for AbsoluteJS audience intelligence.",
 	"dependencies": {
-		"@absolutejs/audience": "^0.0.5"
+		"@absolutejs/audience": ">=0.0.5 <0.0.7"
 	},
 	"devDependencies": {
-		"@absolutejs/changelog": "^0.6.0",
+		"@absolutejs/changelog": "^0.10.0",
 		"@types/bun": "latest",
 		"typescript": "5.9.3"
 	},
@@ -36,5 +36,5 @@
 	},
 	"type": "module",
 	"types": "./dist/index.d.ts",
-	"version": "0.0.2"
+	"version": "0.0.3"
 }

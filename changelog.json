@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Accepts @absolutejs/audience 0.0.6, so an app on the current audience release installs one copy of it instead of a nested 0.0.5"
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.0.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "Depends on @absolutejs/audience 0.0.5, so an app installs one copy of each instead of a nested older one"
 				}
