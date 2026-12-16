@@ -1,40 +1,59 @@
 {
-	"author": "Alex Kahn",
-	"description": "Audiense adapter for @absolutejs/audience — implements the AudienceSource contract against the Audiense Insights API (reports, demographics, affinities, influencers, audience overlap). The premium social-graph backfill for AbsoluteJS audience intelligence.",
-	"dependencies": {
-		"@absolutejs/audience": ">=0.0.5 <0.0.7"
-	},
-	"devDependencies": {
-		"@absolutejs/changelog": "^0.10.0",
-		"@types/bun": "latest",
-		"typescript": "5.9.3"
-	},
-	"files": [
-		"CHANGELOG.md",
-		"LICENSE",
-		"README.md",
-		"changelog.json",
-		"dist"
-	],
-	"license": "Apache-2.0",
-	"main": "./dist/index.js",
-	"name": "@absolutejs/audience-audiense",
-	"publishConfig": {
-		"access": "public"
-	},
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/absolutejs/audience-audiense.git"
-	},
-	"scripts": {
-		"build": "rm -rf dist && bun build src/index.ts --outdir dist --target=bun --external @absolutejs/audience && tsc --emitDeclarationOnly --project tsconfig.json",
-		"release": "bun run build && bun publish",
-		"test": "bun test",
-		"typecheck": "tsc --noEmit",
-		"check:package": "absolute-changelog check",
-		"prepublishOnly": "bun run check:package"
-	},
-	"type": "module",
-	"types": "./dist/index.d.ts",
-	"version": "0.0.3"
+  "author": "Alex Kahn",
+  "description": "Audiense adapter for @absolutejs/audience — implements the AudienceSource contract against the Audiense Insights API (reports, demographics, affinities, influencers, audience overlap). The premium social-graph backfill for AbsoluteJS audience intelligence.",
+  "dependencies": {
+    "@absolutejs/audience": ">=0.0.5 <0.0.7"
+  },
+  "devDependencies": {
+    "@absolutejs/changelog": "^0.10.0",
+    "@types/bun": "latest",
+    "typescript": "5.9.3"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "changelog.json",
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
+  ],
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "name": "@absolutejs/audience-audiense",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/absolutejs/audience-audiense.git"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --target=bun --external @absolutejs/audience && tsc --emitDeclarationOnly --project tsconfig.json",
+    "release": "bun run build && bun publish",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "check:package": "absolute-changelog check",
+    "prepublishOnly": "bun run check:package"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.0.4",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": "./*",
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
+  },
+  "absolutejs": {
+    "manifestContract": 2
+  }
 }

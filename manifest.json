@@ -1,0 +1,23 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/audience-audiense",
+    "category": "audience",
+    "tagline": "Query an Audiense audience source",
+    "description": "Audiense adapter for @absolutejs/audience — implements the AudienceSource contract against the Audiense Insights API (reports, demographics, affinities, influencers, audience overlap). The premium social-graph backfill for AbsoluteJS audience intelligence.",
+    "docsUrl": "https://github.com/absolutejs/audience-audiense"
+  },
+  "discovery": {
+    "intents": ["query an Audiense audience source"],
+    "keywords": ["audience", "audiense"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/audience-audiense in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": []
+}
