@@ -6,6 +6,33 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "AudienseConfig.timeoutMs sets the per-request deadline",
+					"symbols": [
+						"AudienseConfig"
+					]
+				},
+				{
+					"kind": "added",
+					"summary": "AudienseError carries the HTTP status (0 when unreachable or timed out) and the request, never a credential or body",
+					"symbols": [
+						"AudienseError"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "Every request has a deadline (timeoutMs, default 30 s) and refuses redirects; getAudience no longer passes off a failed demographics or affinities request as empty (only a 404 is); every call is recorded for @absolutejs/audience/health",
+					"symbols": [
+						"audienseSource"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.0.5"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
 			],
