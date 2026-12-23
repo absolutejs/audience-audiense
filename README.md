@@ -73,6 +73,21 @@ A few field names weren't public, so the types are tolerant and the mappers degr
 gracefully when a field is absent. Confirm exact field names against the live API (or
 your partnership feed) — the mappers are centralized in `src/index.ts`.
 
+## Failures and health
+
+Every request has a deadline (`timeoutMs`, default 30 seconds) and never
+follows redirects. A failure throws an `AudienseError` whose `status` is the
+HTTP status, or 0 when Audiense couldn't be reached or didn't answer in time
+(the reason is in `cause`). Its message names the request and status, never a
+credential or response body.
+
+`getAudience` leaves out a part Audiense doesn't have (404), but any other
+failure of its demographics or affinities fails the profile: before 0.0.5 an
+outage there looked like an audience with no data.
+
+Every call is recorded for the `audience_providers` check in
+`@absolutejs/audience/health` (0.0.7+), keyed by method. Nothing to wire.
+
 ## License
 
 Apache-2.0. It only has value riding `@absolutejs/audience`, so it's permissive (per

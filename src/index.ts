@@ -1,4 +1,4 @@
-import { affinityItemsOverlap } from "@absolutejs/audience";
+import { affinityItemsOverlap, watchAudienceSource } from "@absolutejs/audience";
 import type {
   AffinityItem,
   AudienceOverlapResult,
@@ -35,7 +35,24 @@ export type AudienseConfig = {
   fetch?: typeof fetch;
   /** Inject a clock (tests). Defaults to Date.now. */
   now?: () => number;
+  /** Deadline for each request to Audiense, in milliseconds. Default 30000. */
+  timeoutMs?: number;
 };
+
+/** An Audiense request that failed: `status` is the HTTP status, or 0 when
+ *  Audiense couldn't be reached or didn't answer in time (see `cause`). The
+ *  message names the request and status, never a credential or response body. */
+export class AudienseError extends Error {
+  constructor(
+    readonly status: number,
+    readonly operation: string,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = "AudienseError";
+  }
+}
 
 const refId = (ref: AudienceRef | string) =>
   typeof ref === "string" ? ref : ref.id;
@@ -106,23 +123,68 @@ export const audienseSource = (config: AudienseConfig): AudienceSource => {
   const baseUrl = config.baseUrl ?? DEFAULT_BASE_URL;
   const fetchImpl = config.fetch ?? fetch;
   const now = config.now ?? Date.now;
+  const timeoutMs = config.timeoutMs ?? 30_000;
+
+  /* One request: an AudienseError for anything but a 2xx answer with JSON. */
+  const request = async <T>(
+    operation: string,
+    url: string,
+    init: RequestInit,
+  ): Promise<T> => {
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        ...init,
+        redirect: "error",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      const timedOut =
+        error instanceof Error &&
+        (error.name === "TimeoutError" || error.name === "AbortError");
+      throw new AudienseError(
+        0,
+        operation,
+        `Audiense ${operation} ${timedOut ? "timed out" : "failed: unreachable"}`,
+        { cause: error },
+      );
+    }
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
+      throw new AudienseError(
+        response.status,
+        operation,
+        `Audiense ${operation} failed: ${response.status}`,
+      );
+    }
+    try {
+      return (await response.json()) as T;
+    } catch (error) {
+      throw new AudienseError(
+        response.status,
+        operation,
+        `Audiense ${operation} failed: invalid JSON`,
+        { cause: error },
+      );
+    }
+  };
 
   let cached: { expiresAt: number; token: string } | null = null;
 
   const getToken = async () => {
     if (cached && now() < cached.expiresAt) return cached.token;
-    const response = await fetchImpl(`${baseUrl}/login/token`, {
-      body: "grant_type=client_credentials",
-      headers: {
-        Authorization: `Basic ${base64(`${config.clientId}:${config.clientSecret}`)}`,
-        "Content-Type": "application/x-www-form-urlencoded",
+    const token = await request<AudienseToken>(
+      "token request",
+      `${baseUrl}/login/token`,
+      {
+        body: "grant_type=client_credentials",
+        headers: {
+          Authorization: `Basic ${base64(`${config.clientId}:${config.clientSecret}`)}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method: "POST",
       },
-      method: "POST",
-    });
-    if (!response.ok) {
-      throw new Error(`Audiense token request failed: ${response.status}`);
-    }
-    const token = (await response.json()) as AudienseToken;
+    );
     cached = {
       expiresAt: now() + token.expires_in * 1000 - TOKEN_SKEW_MS,
       token: token.access_token,
@@ -133,14 +195,9 @@ export const audienseSource = (config: AudienseConfig): AudienceSource => {
 
   const apiGet = async <T>(path: string): Promise<T> => {
     const token = await getToken();
-    const response = await fetchImpl(`${baseUrl}${path}`, {
+    return request<T>(`GET ${path}`, `${baseUrl}${path}`, {
       headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) {
-      throw new Error(`Audiense GET ${path} failed: ${response.status}`);
-    }
-
-    return response.json() as Promise<T>;
   };
 
   const listAudiences = async (): Promise<AudienceRef[]> => {
@@ -201,13 +258,19 @@ export const audienseSource = (config: AudienseConfig): AudienceSource => {
     const insightsId =
       report.audience_insights_id ?? report.segments?.[0]?.audience_insights_id;
 
+    // A part Audiense doesn't have (404) is left empty; any other failure fails the
+    // profile, instead of passing off an outage as an audience with no data.
+    const absent = <T>(empty: T) => (error: unknown): T => {
+      if (error instanceof AudienseError && error.status === 404) return empty;
+      throw error;
+    };
     const [demographics, affinityItems] = await Promise.all([
       insightsId
         ? apiGet<AudienceInsightsResponse>(`/audience_insights/${insightsId}`)
             .then(toDemographics)
-            .catch(() => ({}))
+            .catch(absent({}))
         : Promise.resolve({}),
-      affinities(ref).catch(() => [] as AffinityItem[]),
+      affinities(ref).catch(absent([] as AffinityItem[])),
     ]);
 
     return {
@@ -235,11 +298,12 @@ export const audienseSource = (config: AudienseConfig): AudienceSource => {
     return affinityItemsOverlap(affinitiesA, affinitiesB);
   };
 
-  return {
+  // Every call is recorded for `@absolutejs/audience/health`.
+  return watchAudienceSource({
     affinities,
     getAudience,
     listAudiences,
     overlap,
     provider: "audiense",
-  };
+  });
 };
